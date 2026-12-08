@@ -1,0 +1,8 @@
+Location,Name,Frequency,Duplex,Offset,Tone,rToneFreq,cToneFreq,DtcsCode,DtcsPolarity,RxDtcsCode,CrossMode,Mode,TStep,Skip,Power,Comment,URCALL,RPT1CALL,RPT2CALL,DVCODE
+1,SIX METER,52.525000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
+2,ODD TONE,146.940000,-,0.600000,Tone,73.0,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
+3,NEAR TONE,146.760000,-,0.600000,Tone,103.6,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
+4,DCS INV,446.500000,-,5.000000,DTCS,88.5,88.5,023,RN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
+5,A;B NAME,146.520000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,NFM,5.00,,1.0W,,,,,
+6,"Q""T\X",146.550000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,AM,5.00,S,,,,,,
+7,NINE HUNDRED,927.500000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,

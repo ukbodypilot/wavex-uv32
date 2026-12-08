@@ -363,7 +363,19 @@ let dev = null, rxc = null, txc = null, bufs = {}, queue = Promise.resolve();
 let notifs = [], writes = [], talking = false, heardHello = 0, probeI = 0, probeT = null, rawLogged = 0, probeStart = 0, warned = false, noise = [];
 let linked = false, byUser = false, retryT = null, trying = false, lastHeard = 0, lastStatus = 0;
 let st = null;                                   // the radio's latest status
-const ota = { img: null, ver: '', crc: 0, pages: 0, state: 'idle', gen: 0, t0: 0, armed: 0, last: -1, radioVer: '', waiting: null };
+const ota = { img: null, ver: '', crc: 0, pages: 0, state: 'idle', gen: 0, t0: 0, armed: 0, last: -1, radioVer: '', waiting: null, fails: 0, refused: false };
+// The file an update started with (length, CRC32, version), kept until the radio reports it running: after a reload
+// the radio's updater still checks against that file, so resuming with any other one could never finish.
+function otaStarted() { const o = store.get('ota', null); return o && o.len && o.crc !== undefined ? o : null; }
+function otaWrongFile() {                         // the picked file is not the one the radio is waiting for
+  const o = otaStarted();
+  return o && ota.img && (o.len !== ota.img.length || o.crc !== ota.crc) ? o : null;
+}
+function otaRefuse(o) {
+  ota.state = 'idle';
+  updUI('That is not the file this update started with (' + (o.ver ? 'firmware ' + o.ver + ', ' : '') + o.len.toLocaleString() +
+        ' bytes). The radio can only finish with that one: choose it again.', true);
+}
 const OTA_PACE = 24;                             // ms per 20-byte piece: the chip passes 960 bytes a second to the radio
 const pend = [];                                 // commands waiting for OK / ERR
 let chans = [], chLoading = false, chT = null, chTried = false;
@@ -619,10 +631,23 @@ function handle(line) {
   if (ota.state === 'running' || ota.state === 'starting') {     // the radio's updater asks for pages
     if (/^N[0-9A-F]{3}$/.test(line)) { ota.state = 'running'; otaServe(parseInt(line.slice(1), 16)); return; }
     if (line === 'D' && ota.state === 'running') { otaDone(); return; }
-    if (line === 'E' && ota.state === 'running') { log('!! the radio found the whole program did not check out; sending it again', 'err'); updUI('Check failed: sending again from the start…', true); return; }
+    if (line === 'E' && ota.state === 'running') {
+      if (++ota.fails >= 2) {                    // the radio starts over for ever: stop, and say what gets it out
+        ota.state = 'idle'; ota.gen++; ota.img = null;   // keep store 'ota': the radio still waits for that same file
+        log('!! the radio found the whole program did not check out twice; stopped', 'err');
+        updUI('The radio\'s check failed twice, so the update stopped. The radio is waiting in its updater: choose the firmware file again, ' +
+              'or turn the radio off and load the firmware with the cable flasher.', true);
+        refresh(); return;
+      }
+      log('!! the radio found the whole program did not check out; sending it again', 'err'); updUI('Check failed: sending again from the start…', true); return;
+    }
   } else if (/^N[0-9A-F]{3}$/.test(line)) {      // a radio left half way through an update (this page was reloaded)
     ota.waiting = parseInt(line.slice(1), 16);
-    if (ota.img) { ota.state = 'running'; ota.t0 = Date.now(); log('-- the radio is waiting in its updater: carrying on', 'sys'); otaServe(ota.waiting); }
+    if (ota.img) {
+      const wrong = otaWrongFile();
+      if (wrong) { if (!ota.refused) otaRefuse(wrong); ota.refused = true; return; }   // asked again every 1.5 s: say it once
+      ota.fails = 0; ota.state = 'running'; ota.t0 = Date.now(); log('-- the radio is waiting in its updater: carrying on', 'sys'); otaServe(ota.waiting);
+    }
     else updUI('The radio is waiting for the rest of an update: choose the same firmware file and it carries on.', true);
     return;
   }
@@ -885,10 +910,11 @@ function sendMsg() {
   const t = $('msgin').value.trim().replace(/[^\x20-\x7e]/g, '?');
   if (!t) return;
   if (!linked) { toast('Connect to the radio first', 'bad'); return; }
+  if (ota.state === 'running' || ota.state === 'starting') { toast('The radio is updating', 'bad'); return; }
   if (st && st.mode === 'F') { toast('Switch the radio off FM broadcast first', 'bad'); return; }
   const m = { side: 'out', text: t, t: Date.now(), state: 'sending' };
   msgs.push(m);
-  if (cmd('T' + t, 'T', m)) { $('msgin').value = ''; count(); }
+  if (cmd('T' + t, 'T', m)) { $('msgin').value = ''; count(); } else m.state = 'failed';   // not handed to the radio: say so
   saveMsgs(); drawMsgs();
 }
 function msgIn(text) {
@@ -1036,9 +1062,13 @@ async function updPick(f) {
     const sp = (img[0] | img[1] << 8 | img[2] << 16 | img[3] << 24) >>> 0;
     const ver = verIn(img);
     if (img.length < 4096 || img.length > 0x1E000 || (sp & 0x2FFE0000) !== 0x20000000 || !ver) throw new Error('That is not UV-32 firmware.');
-    ota.img = img; ota.ver = ver; ota.crc = crc32(img); ota.pages = Math.ceil(img.length / 1024);
+    ota.img = img; ota.ver = ver; ota.crc = crc32(img); ota.pages = Math.ceil(img.length / 1024); ota.refused = false;
     $('updfill').style.width = '0%';
-    if (ota.waiting !== null && linked) { ota.state = 'running'; ota.t0 = Date.now(); otaServe(ota.waiting); return; }
+    if (ota.waiting !== null && linked) {
+      const wrong = otaWrongFile();
+      if (wrong) { otaRefuse(wrong); ota.refused = true; return; }
+      ota.fails = 0; ota.state = 'running'; ota.t0 = Date.now(); otaServe(ota.waiting); return;
+    }
     updUI(ota.radioVer && ota.radioVer === ver ? 'The radio already has ' + ver + ' (you can still send it again).' : 'Ready: about ' + Math.ceil(ota.pages * 1.4 / 60) + ' minutes.');
   } catch (e) { ota.img = null; updUI(e.message, true); }
 }
@@ -1048,7 +1078,8 @@ function updStart() {
   if (st && st.bat && st.bat < 30) { updUI('The radio battery is at ' + st.bat + '%: charge it above 30% first.', true); return; }
   if (ota.radioVer && parseFloat(ota.radioVer) < 6.3) { updUI('The radio has firmware ' + ota.radioVer + ': put 6.3 on it once with the cable, then updates can go over Bluetooth.', true); return; }
   if (Date.now() - ota.armed > 4000) { ota.armed = Date.now(); updUI(); setTimeout(() => updUI(), 4100); return; }
-  ota.armed = 0; ota.state = 'starting'; ota.last = -1; ota.t0 = Date.now();
+  ota.armed = 0; ota.state = 'starting'; ota.last = -1; ota.t0 = Date.now(); ota.fails = 0;
+  store.set('ota', { len: ota.img.length, crc: ota.crc, ver: ota.ver, t: Date.now() });
   clearTimeout(probeT);
   cmd('U' + ota.img.length + ',' + ota.crc.toString(16).toUpperCase().padStart(8, '0'), 'U');
   log('-- update: ' + ota.img.length + ' bytes, ' + ota.pages + ' pages, crc ' + ota.crc.toString(16), 'sys');
@@ -1078,7 +1109,7 @@ async function otaServe(pg) {                    // the radio asked for page pg:
   }
 }
 function otaDone() {
-  ota.state = 'done'; ota.gen++;
+  ota.state = 'done'; ota.gen++; ota.fails = 0; store.set('ota', null);
   $('updfill').style.width = '100%';
   const s = Math.round((Date.now() - ota.t0) / 1000);
   log('-- update finished in ' + s + ' s; the radio restarts', 'sys');
