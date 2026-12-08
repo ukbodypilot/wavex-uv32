@@ -3,3 +3,4 @@
 *.map
 src/wavex-uv32.bin
 __pycache__/
+builds/
