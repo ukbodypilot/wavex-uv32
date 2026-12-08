@@ -23,6 +23,8 @@ jobs:
           path: src/wavex-uv32.bin
       - name: Test the CHIRP import (cross-band splits, TSQL, Cross, power)
         run: python3 tests/test_gen_chans.py
+      - name: Test the flasher's CHIRP import against gen_chans.py (same table, same warnings)
+        run: node tests/test_flasher_import.js
       - name: Test POCSAG decoder
         run: cc -Wall -Wextra -Werror tests/test_pocsag_rx.c -o /tmp/test-pocsag && /tmp/test-pocsag
       - name: Build pager variant

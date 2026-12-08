@@ -3,6 +3,9 @@
 ## Unreleased (fork: cross-band splits)
 - **Cross-band repeater offsets show right:** offsets of 100 MHz and more (2 m out, 70 cm in is +290.015 MHz) showed as "+M0.015" on the offset screen and "+90.0" on the home screen. They now read "+290.015" and "+290". Transmit was already right; only the text was wrong.
 - **CHIRP import follows the export (flasher and gen_chans.py):** `split` rows (Offset = transmit frequency) were loaded as simplex; `TSQL` rows lost their tone; `Cross` rows lost their tone (a channel keeps one code, so the transmit side is kept); Power and Mode were ignored. Tested by `tests/test_gen_chans.py` with a real CHIRP export.
+- **Bluetooth update can't trap the radio:** after a reload the page only resumes an update with the file it started with (any other could never pass the radio's check, and the radio starts over for ever). Two failed checks stop the update and point at the cable flasher. A text typed during an update no longer stays on "Sending..." for ever.
+- **Flasher import says what it changed:** rows outside 100-600 MHz, tones with no standard tone within 0.6 Hz (others now snap to the nearest, as the website does) and reversed DCS polarity are listed instead of vanishing. `;` in a name becomes `,` (it broke the Bluetooth app's status line). The page says a list sent from the website takes the place of a CSV loaded here. The saved image is named after its version, and the report file describes one run.
+
 
 ## 8.5f
 - **S-meter app reads the right dBm (#29):** it showed signals 20 dB too strong, so it said -82 dBm where Scope and Hunt said -102. All three now agree.

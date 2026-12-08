@@ -81,7 +81,7 @@
 
   <section>
     <h2>Optional: your own channels</h2>
-    <p class="note">Pick a CHIRP export (.csv) to load that list instead of the built-in one. Skip this to keep the built-in list. Up to 118 channels here; tones must be standard CTCSS tones. For longer lists (up to 990), zones, and each channel&rsquo;s own mode and power, flash first, then use the channel editor on the website (below).</p>
+    <p class="note">Pick a CHIRP export (.csv) to load that list instead of the built-in one. Skip this to keep the built-in list. Up to 118 channels here, with each channel&rsquo;s own power and mode; tones must be standard CTCSS tones. For longer lists (up to 990) and zones, flash first, then use the channel editor on the website (below). <b>If a list was ever sent to the radio from the website (Send to radio), the radio keeps using that list instead of this one:</b> send this file from the channel editor instead.</p>
     <input type="file" id="csvFile" accept=".csv,text/csv">
     <p class="status" id="stCsv" role="status"></p>
   </section>
@@ -271,13 +271,21 @@ function parseCsv(text) {
 
 // A CHIRP export -> the radio's channel table. Same rules as the list the firmware was built with.
 function buildChannelTable(csvText) {
-  const rows = parseCsv(csvText), chans = [];
+  const rows = parseCsv(csvText), chans = [], warn = [];
+  const label = r => (r.Name ? '"' + r.Name + '"' : "row " + (r.Location || "?")) + (r.Frequency ? " (" + r.Frequency + ")" : "");
   for (const r of rows) {
     const mhz = parseFloat(r.Frequency);
-    if (!isFinite(mhz) || mhz < 100 || mhz >= 600) continue;
+    if (!isFinite(mhz) || mhz < 100 || mhz >= 600) { warn.push(label(r) + " left out: the radio's channels are 100-600 MHz"); continue; }
     const f = Math.round(mhz * 100000), off = Math.round((parseFloat(r.Offset) || 0) * 100000), d = r.Duplex || "";
     const shift = d === "split" && off ? off - f : d === "+" ? off : d === "-" ? -off : 0;   // split: Offset is the transmit frequency
-    const toneOf = hz => STD_TONES.indexOf(Math.round(parseFloat(hz) * 10)) + 1, cross = r.CrossMode || "";
+    // a CTCSS tone: the nearest standard one within 0.6 Hz (as the website's editor), else none, with a warning
+    const toneOf = hz => {
+      const v = parseFloat(hz) * 10;
+      let best = 0;
+      STD_TONES.forEach((t, i) => { if (Math.abs(t - v) < 6 && (!best || Math.abs(t - v) < Math.abs(STD_TONES[best - 1] - v))) best = i + 1; });
+      if (!best) warn.push(label(r) + ": " + hz + " Hz is not a standard CTCSS tone, loaded without a tone");
+      return best;
+    }, cross = r.CrossMode || "";
     let tone = 0, dtcs = false;
     if (r.Tone === "Tone") tone = toneOf(r.rToneFreq);                  // transmit tone
     else if (r.Tone === "TSQL") tone = toneOf(r.cToneFreq);             // tone both ways: CHIRP keeps it in cToneFreq
@@ -288,10 +296,11 @@ function buildChannelTable(csvText) {
     }
     const flags = (r.Skip === "S" ? 1 : 0) | (d === "off" ? 2 : 0) | (dtcs ? 4 : 0);
     const dcs = dtcs ? parseInt(r.DtcsCode, 8) || 0 : 0;
+    if (dtcs && r.DtcsPolarity && r.DtcsPolarity !== "NN") warn.push(label(r) + ": DCS polarity " + r.DtcsPolarity + " is loaded as normal (NN)");
     const pw = String(r.Power || "").toLowerCase(), w = parseFloat((pw.match(/[\d.]+/) || [""])[0]) || 0;
     const mp = (/low/.test(pw) || (w > 0 && w < 2) ? 1 : /mid/.test(pw) || (w >= 2 && w < 4) ? 2 : /high/.test(pw) || w >= 4 ? 3 : 0)
              | ({ FM: 1, NFM: 2, AM: 3, USB: 4 }[r.Mode] || 0) << 2;            // the channel's own power and receive mode
-    chans.push({ num: parseInt(r.Location, 10) || chans.length + 1, name: String(r.Name || "").replace(/[^\x20-\x7e]/g, "?").slice(0, 11), f, shift, tone, flags, dcs, mp });
+    chans.push({ num: parseInt(r.Location, 10) || chans.length + 1, name: String(r.Name || "").replace(/[^\x20-\x7e]/g, "?").replace(/;/g, ",").slice(0, 11), f, shift, tone, flags, dcs, mp });   // ';' would split the radio's Bluetooth lines
   }
   if (!chans.length) throw new Error("No channels found in that file.");
   let n = Math.max(...chans.map(c => c.num));
@@ -311,9 +320,17 @@ function buildChannelTable(csvText) {
     out[o + 12] = c.tone; out[o + 13] = c.flags; out[o + 27] = c.mp || 0;
     for (let j = 0; j < c.name.length; j++) out[o + 14 + j] = c.name.charCodeAt(j);
   });
-  return { bytes: out, count: chans.length };
+  return { bytes: out, count: chans.length, own: chans.length - 10, warnings: warn };
 }
 
+
+// The version the image says it is ("UV32 fw 8.5f" inside the program), for file names.
+function imageVersion(img) {
+  let t = "";
+  for (let i = 0; i < img.length; i += 0x8000) t += String.fromCharCode.apply(null, img.subarray(i, i + 0x8000));
+  const m = /UV-?32 fw (\d+\.\d+[a-z]?)/.exec(t);
+  return m ? m[1] : "";
+}
 
 function programImage() {
   let img;
@@ -540,7 +557,7 @@ async function openLink(port) {
 }
 
 
-// Store a program of one to four blocks (the loader must be in update mode). The loader wants
+// Store a program of 5 to MAX_BLOCKS blocks (the loader must be in update mode). The loader wants
 // the blocks in order, each exactly 1024 bytes; the last one is filled up with FF.
 async function storeImage(link, img, tick) {
   const n = Math.ceil(img.length / PKG);
@@ -610,6 +627,7 @@ async function run(port, control) {
   const link = await openLink(port);
   result.verdict = null; result.lines.length = 0; result.events.length = 0; result.presses = 0;
   result.blocks = 0; result.heardBytes = 0; result.firstHeard = ""; result.afterSilence = null;
+  result.failures.length = 0; result.entry = null; delete result.chip; delete result.lineGlitches;
   try {
     ui.say("Looking for the radio…");
     let c = await catchLoader(link, 0, TIMING.look);
@@ -755,16 +773,20 @@ if (typeof document !== "undefined") {
     try {
       const t = buildChannelTable(await f.text());
       setPatch("CHTB", t.bytes);
-      note("stCsv", t.count + " channels from " + f.name + " will be loaded (your list plus the 10 built-in weather and satellite ones).", "good");
+      note("stCsv", t.own + " channels from " + f.name + " will be loaded, plus the 10 built-in weather and satellite ones." +
+        (t.warnings.length ? " Check " + t.warnings.length + ": " + t.warnings.join("; ") + "." : "") +
+        " If the radio has a list sent from the website, it keeps using that one instead.", t.warnings.length ? "bad" : "good");
     } catch (e) { setPatch("CHTB", null); note("stCsv", (e && e.message) || String(e), "bad"); }
   });
   $("btnSaveBin").addEventListener("click", () => {
     try {
       const img = programImage(), a = document.createElement("a");     // the channels and build picked on this page are written in
       a.href = URL.createObjectURL(new Blob([img], { type: "application/octet-stream" }));
-      a.download = "wavex-uv32-8.5-with-my-choices.bin";
+      const name = "wavex-uv32-" + (imageVersion(img) || "custom") + "-with-my-choices.bin";
+      a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
-      note("stBin", "Saved wavex-uv32-8.5-with-my-choices.bin to your Downloads folder. In the Bluetooth app: Update, Choose firmware file, pick that file.", "good");
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      note("stBin", "Saved " + name + " to your Downloads folder. In the Bluetooth app: Update, Choose firmware file, pick that file.", "good");
     } catch (e) { note("stBin", "Could not make the file: " + ((e && e.message) || String(e)), "bad"); }
   });
   $("btnStart").addEventListener("click", async () => {
