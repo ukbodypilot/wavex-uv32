@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (fork: cross-band splits)
+- **Cross-band repeater offsets show right:** offsets of 100 MHz and more (2 m out, 70 cm in is +290.015 MHz) showed as "+M0.015" on the offset screen and "+90.0" on the home screen. They now read "+290.015" and "+290". Transmit was already right; only the text was wrong.
+- **CHIRP import follows the export (flasher and gen_chans.py):** `split` rows (Offset = transmit frequency) were loaded as simplex; `TSQL` rows lost their tone; `Cross` rows lost their tone (a channel keeps one code, so the transmit side is kept); Power and Mode were ignored. Tested by `tests/test_gen_chans.py` with a real CHIRP export.
+
 ## 8.5f
 - **S-meter app reads the right dBm (#29):** it showed signals 20 dB too strong, so it said -82 dBm where Scope and Hunt said -102. All three now agree.
 - **Settings scrolls without flashing (#28, chrismyers2000):** moving through the list redraws only the rows that change instead of the whole screen. The screens look the same as before.

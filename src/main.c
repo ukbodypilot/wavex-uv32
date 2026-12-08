@@ -1017,7 +1017,7 @@ static int32_t vfo_shift(void)
         return rp_shift;
     return of_get(OF_VFO + (freq >= 30000000u), ars(freq));
 }
-static void of_fmt(char *b, int32_t s)             /* "+0.600", "-5.000", "+12.500" (MHz) or "Off" */
+static void of_fmt(char *b, int32_t s)             /* "+0.600", "-5.000", "+12.500", "+290.015" (MHz) or "Off": b holds 9 + 1 */
 {
     uint32_t r, a = (uint32_t)(s < 0 ? -s : s), m, k;
     if (!a) {
@@ -1027,7 +1027,10 @@ static void of_fmt(char *b, int32_t s)             /* "+0.600", "-5.000", "+12.5
     m = udiv(a, 100000, &r);
     k = udiv(r, 100, &r);
     *b++ = s < 0 ? '-' : '+';
-    if (m >= 10u)
+    if (m >= 100u) {                               /* cross-band splits: 2 m out, 70 cm in is +290 MHz */
+        *b++ = (char)('0' + udiv(m, 100, &m));
+        *b++ = (char)('0' + udiv(m, 10, &m));
+    } else if (m >= 10u)
         *b++ = (char)('0' + udiv(m, 10, &m));
     *b++ = (char)('0' + m);
     *b++ = '.';
@@ -2377,10 +2380,14 @@ static void draw_freq(void)
     if (theme == THEME_AU_LIGHT) draw_freq_au(); else draw_freq_std();
 }
 
-static void of_short(uint32_t at, int32_t s)       /* "+0.6", "+0.15", "-5.0", "+12.5" into ln (5 places) */
+static void of_short(uint32_t at, int32_t s)       /* "+0.6", "+0.15", "-5.0", "+12.5", "+290" into ln (5 places) */
 {
     uint32_t r, a = (uint32_t)(s < 0 ? -s : s), m = udiv(a, 100000, &r), d1 = udiv(r, 10000, &r), d2 = udiv(r, 1000, &r);
     ln[at++] = s < 0 ? '-' : '+';
+    if (m >= 100u) {                               /* cross-band split: whole MHz only, to stay in 5 places */
+        ln_num(at, m, 3, '0');
+        return;
+    }
     if (m >= 10u) {
         ln_num(at, m, 2, '0');
         at += 2;
@@ -3600,7 +3607,7 @@ static void menu_row(uint32_t i)
     case MI_SPEAK: v = no_speak ? "Off" : "On"; break;
     case MI_BT:    v = bt_on ? "On" : "Off"; break;
     case MI_OFFS: {                                /* the channel's own, or the VFO's */
-        static char b[8];
+        static char b[10];
         uint32_t m = mode == M_FM ? before_fm : mode;
         of_fmt(b, m == M_CH ? ch_shift(ch) : vfo_shift());
         v = b;
@@ -4163,7 +4170,7 @@ static void of_fline(uint32_t y, const char *what, uint32_t f, uint32_t color)
 
 static void of_draw_val(void)
 {
-    char b[8];
+    char b[10];
     uint32_t f = freq + (uint32_t)of_now();
     uint32_t ok = tx_band_ok(f) && !(of_i < OF_VFO && (CH(of_i).flags & CH_NOTX));
     of_fmt(b, of_now());

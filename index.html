@@ -276,13 +276,22 @@ function buildChannelTable(csvText) {
     const mhz = parseFloat(r.Frequency);
     if (!isFinite(mhz) || mhz < 100 || mhz >= 600) continue;
     const f = Math.round(mhz * 100000), off = Math.round((parseFloat(r.Offset) || 0) * 100000), d = r.Duplex || "";
-    const shift = d === "+" ? off : d === "-" ? -off : 0;
-    let tone = 0;
-    if (r.Tone === "Tone") tone = STD_TONES.indexOf(Math.round(parseFloat(r.rToneFreq) * 10)) + 1;
-    const dtcs = r.Tone === "DTCS";
+    const shift = d === "split" && off ? off - f : d === "+" ? off : d === "-" ? -off : 0;   // split: Offset is the transmit frequency
+    const toneOf = hz => STD_TONES.indexOf(Math.round(parseFloat(hz) * 10)) + 1, cross = r.CrossMode || "";
+    let tone = 0, dtcs = false;
+    if (r.Tone === "Tone") tone = toneOf(r.rToneFreq);                  // transmit tone
+    else if (r.Tone === "TSQL") tone = toneOf(r.cToneFreq);             // tone both ways: CHIRP keeps it in cToneFreq
+    else if (r.Tone === "DTCS") dtcs = true;
+    else if (r.Tone === "Cross") {                                      // one code a channel here: keep the transmit side
+      if (cross.startsWith("Tone->")) tone = toneOf(r.rToneFreq);
+      else if (cross.startsWith("DTCS->")) dtcs = true;
+    }
     const flags = (r.Skip === "S" ? 1 : 0) | (d === "off" ? 2 : 0) | (dtcs ? 4 : 0);
     const dcs = dtcs ? parseInt(r.DtcsCode, 8) || 0 : 0;
-    chans.push({ num: parseInt(r.Location, 10) || chans.length + 1, name: String(r.Name || "").replace(/[^\x20-\x7e]/g, "?").slice(0, 11), f, shift, tone, flags, dcs });
+    const pw = String(r.Power || "").toLowerCase(), w = parseFloat((pw.match(/[\d.]+/) || [""])[0]) || 0;
+    const mp = (/low/.test(pw) || (w > 0 && w < 2) ? 1 : /mid/.test(pw) || (w >= 2 && w < 4) ? 2 : /high/.test(pw) || w >= 4 ? 3 : 0)
+             | ({ NFM: 2, AM: 3, USB: 4 }[r.Mode] || 0) << 2;            // the channel's own power and receive mode
+    chans.push({ num: parseInt(r.Location, 10) || chans.length + 1, name: String(r.Name || "").replace(/[^\x20-\x7e]/g, "?").slice(0, 11), f, shift, tone, flags, dcs, mp });
   }
   if (!chans.length) throw new Error("No channels found in that file.");
   let n = Math.max(...chans.map(c => c.num));
@@ -299,7 +308,7 @@ function buildChannelTable(csvText) {
   chans.forEach((c, i) => {
     const o = 8 + i * CH_BYTES;
     dv.setUint32(o, c.f, true); dv.setInt32(o + 4, c.shift, true); dv.setUint16(o + 8, c.num & 0xFFFF, true); dv.setUint16(o + 10, c.dcs, true);
-    out[o + 12] = c.tone; out[o + 13] = c.flags;
+    out[o + 12] = c.tone; out[o + 13] = c.flags; out[o + 27] = c.mp || 0;
     for (let j = 0; j < c.name.length; j++) out[o + 14 + j] = c.name.charCodeAt(j);
   });
   return { bytes: out, count: chans.length };
