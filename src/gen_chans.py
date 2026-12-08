@@ -13,7 +13,7 @@ def power_bits(p):
     """CHIRP Power -> the channel's own power (1 low, 2 mid, 3 high; 0 = Settings > TX power), as wavexradio.com/channels reads it."""
     p = (p or '').lower(); m = re.search(r'[\d.]+', p); w = float(m.group()) if m else 0
     return 1 if 'low' in p or 0 < w < 2 else 2 if 'mid' in p or 2 <= w < 4 else 3 if 'high' in p or w >= 4 else 0
-MODES = {'NFM': 2, 'AM': 3, 'USB': 4}                  # receive mode (bits 2-4); FM = the radio's own setting
+MODES = {'FM': 1, 'NFM': 2, 'AM': 3, 'USB': 4}        # mode (bits 2-4): CHIRP FM = wide FM; blank = Settings > Modulation
 def tone_no(hz):
     hz10 = round(float(hz or 0) * 10)
     return tones.index(hz10) + 1 if hz10 in tones else 0

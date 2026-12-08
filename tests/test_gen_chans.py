@@ -5,14 +5,15 @@ here = os.path.dirname(os.path.abspath(__file__)); src = os.path.join(here, '..'
 STD = [670,693,719,744,770,797,825,854,885,915,948,974,1000,1035,1072,1109,1148,1188,1230,1273,1318,1365,1413,1462,1514,1567,1598,1622,1655,1679,1713,1738,1773,1799,1835,1862,1899,1928,1966,1995,2035,2065,2107,2181,2257,2291,2336,2418,2503,2541]
 T = lambda hz: STD.index(round(hz * 10)) + 1
 # name: (rx in 10 Hz, tx in 10 Hz, tone number, DCS code (octal) or 0, flags, mp = power | mode << 2)
+WFM = 1 << 2                                                  # CHIRP Mode=FM: wide FM, not Auto
 WANT = {
-    'X 70CM SPLT': (14743500, 43745000, T(103.5), 0, 0, 2),   # split to 70 cm: +290.015 MHz, TSQL, 2 W = mid
-    '223.630 SPX': (22363000, 22363000, T(103.5), 0, 0, 3),   # Tone (rToneFreq), 5 W = high
-    '147.435 -':   (14743500, 14640000, T(103.5), 0, 0, 3),   # TSQL, 10 W = high
-    '437.450 SPX': (43745000, 43745000, T(103.5), 0, 0, 2),
-    'X 220 SPLIT': (14743500, 22363000, T(103.5), 0, 0, 2),   # split to 1.25 m: +76.195 MHz
-    '446.640 CRS': (44664000, 44164000, T(250.3), 0, 0, 2),   # Cross Tone->Tone: the transmit tone
-    '446.760 DCS': (44676000, 44176000, 0, 0o73, 4, 2),       # DTCS 073
+    'X 70CM SPLT': (14743500, 43745000, T(103.5), 0, 0, 2 | WFM),   # split to 70 cm: +290.015 MHz, TSQL, 2 W = mid
+    '223.630 SPX': (22363000, 22363000, T(103.5), 0, 0, 3 | WFM),   # Tone (rToneFreq), 5 W = high
+    '147.435 -':   (14743500, 14640000, T(103.5), 0, 0, 3 | WFM),   # TSQL, 10 W = high
+    '437.450 SPX': (43745000, 43745000, T(103.5), 0, 0, 2 | WFM),
+    'X 220 SPLIT': (14743500, 22363000, T(103.5), 0, 0, 2 | WFM),   # split to 1.25 m: +76.195 MHz
+    '446.640 CRS': (44664000, 44164000, T(250.3), 0, 0, 2 | WFM),   # Cross Tone->Tone: the transmit tone
+    '446.760 DCS': (44676000, 44176000, 0, 0o73, 4, 2 | WFM),       # DTCS 073
 }
 with tempfile.TemporaryDirectory() as d:
     for f in ('gen_chans.py', 'chans.h'):
