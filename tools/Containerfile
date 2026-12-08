@@ -1,0 +1,3 @@
+# The compiler the release images are built with (CI: ubuntu-24.04, clang 18).
+FROM docker.io/library/ubuntu:24.04
+RUN apt-get update && apt-get install -y --no-install-recommends clang lld llvm python3 && rm -rf /var/lib/apt/lists/*
