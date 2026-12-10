@@ -46,6 +46,13 @@
   label.agree { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; font-weight: 600; }
   label.agree input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); }
   #unsupported { border-color: var(--warn); color: var(--warn); font-weight: 600; }
+  .betabox { border: 2px solid #ff3b30; background: rgba(255,59,48,.10); color: var(--ink); border-radius: 10px; padding: 12px 14px; margin: 0 0 14px; }
+  .betabox b.t { color: #c9261c; font-size: 1.05em; }
+  .betabox label { display: flex; gap: 10px; align-items: flex-start; font-weight: 700; margin-top: 10px; cursor: pointer; }
+  .betabox input { flex: none; width: 20px; height: 20px; margin-top: 2px; accent-color: #ff3b30; }
+  .betabox.nudge { animation: bbn .6s ease 2; }
+  @keyframes bbn { 50% { box-shadow: 0 0 0 6px rgba(255,59,48,.45); } }
+  @media (prefers-color-scheme: dark) { .betabox { background: rgba(255,59,48,.14); } .betabox b.t { color: #ff6b61; } }
 </style>
 </head>
 <body>
@@ -105,6 +112,10 @@
       <li>Turn the radio on normally.</li>
       <li>Click the button and pick the port named <b>USB-SERIAL CH340</b>.</li>
     </ol>
+    <div class="betabox" id="betaBox" role="note">
+      <b class="t">WaveX is still being worked on.</b> It's community firmware, not Baofeng's, and it still has bugs: some features are unfinished, and things can change from one release to the next.
+      <label><input type="checkbox" id="betaOk"> I understand WaveX is beta software that still has bugs and is being worked on, and I load it at my own risk.</label>
+    </div>
     <button id="btnStart">Start</button>
     <progress id="prog" value="0" max="1" hidden></progress>
     <p class="status" id="stStart" role="status"></p>
@@ -710,6 +721,8 @@ if (typeof document !== "undefined") {
   const control = { done: false };
   if (!("serial" in navigator)) { $("unsupported").hidden = false; $("btnStart").disabled = true; }
   $("btnDone").addEventListener("click", () => { control.done = true; $("btnDone").disabled = true; });
+  try { $("betaOk").checked = sessionStorage.getItem("wx-beta-ok") === "1"; } catch (e) {}
+  $("betaOk").addEventListener("change", () => { try { if ($("betaOk").checked) sessionStorage.setItem("wx-beta-ok", "1"); else sessionStorage.removeItem("wx-beta-ok"); } catch (e) {} if ($("betaOk").checked && /red box/.test($("stStart").textContent)) setStatus(""); });
 
 
   // Optional extras: they only change the copy of the program that is about to be sent.
@@ -760,6 +773,7 @@ if (typeof document !== "undefined") {
   });
   $("btnStart").addEventListener("click", async () => {
     if (!$("ackOneWay").checked) { setStatus("First tick the box near the top of this page: there is no way back to the original firmware.", "bad"); return; }
+    if (!$("betaOk").checked) { setStatus("Tick the red box first: WaveX is still being worked on and has bugs.", "bad"); const bb = $("betaBox"); bb.classList.remove("nudge"); void bb.offsetWidth; bb.classList.add("nudge"); bb.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     let port;
     try { port = await navigator.serial.requestPort(); }
     catch (e) { setStatus(explain(e), "bad"); return; }
