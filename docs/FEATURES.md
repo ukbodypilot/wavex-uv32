@@ -1,20 +1,20 @@
 # WaveX features
 
-Everything WaveX adds to the Baofeng UV-32, as of firmware 8.5f. Website: [wavexradio.com](https://wavexradio.com).
+Everything WaveX adds to the Baofeng UV-32, as of firmware 9.0. Website: [wavexradio.com](https://wavexradio.com).
 
 ## Radio
 
 - **Two sides, A and B.** `*` swaps. Each side remembers channel or VFO and its frequency. The side you are not on is shown in the lower card.
-- **Channels and VFO.** Lower side button switches. Up to 1000 channels: the flasher loads up to 118 of your own from a CHIRP CSV export, and **Send to radio** at [wavexradio.com/channels](https://wavexradio.com/channels) puts up to 990 in the radio's memory chip. Typing a frequency in VFO that matches a saved channel jumps to it.
-- **Channel menu (8.5).** Hold the lower side button: find a channel by typing its name on the keys, save the VFO as a channel, rename, delete, put the channel in one of 15 zones, show one zone only. Each channel can have its own receive mode and power.
+- **Channels and VFO.** The top side button (the first under the talk button) switches; up to 8.5f it was the lower one. Up to 1000 channels: the flasher loads up to 118 of your own from a CHIRP CSV export, and **Send to radio** at [wavexradio.com/channels](https://wavexradio.com/channels) puts up to 990 in the radio's memory chip. Typing a frequency in VFO stays in VFO; a saved channel on that frequency shows its name above it. Settings → CTCSS and DCS set the VFO, and a channel keeps its own tone or code.
+- **Channel menu (8.5).** Hold the top side button (the lower one up to 8.5f): find a channel by typing its name on the keys, save the VFO as a channel, rename, delete, put the channel in one of 15 zones, show one zone only. Each channel can have its own receive mode and power.
 - **Frequency entry.** Type 6 digits (e.g. `146520`). Tuning steps 5, 6.25, 12.5, 25 and 100 kHz (Back on the home screen cycles the step).
 - **Modulation.** Settings → Modulation (8.5a; was Receive): **Auto** (AM in the air band 108–137 MHz with the factory's AM settings, FM elsewhere), **Wide FM**, **Narrow FM** (narrow receive filter and, from 8.5a, narrow transmit), **AM**, **USB**.
 - **Sound (8.5a).** Settings → Sound: **Clear** sets the radio chip's audio and microphone steps the way Baofeng's own firmware does on the 4829 chip; **Classic** is the sound of 8.5.
-- **Squelch 0–9** on P1/P2, **monitor**. **CTCSS** (50 standard tones) and **DCS** (104 standard codes): Settings → CTCSS and Settings → DCS each have Receive, Transmit, Ch squelch (channels listen for their own code) and Auto detect. Receive and transmit can differ; `#` turns a row off; digits type a value (885, 1000, 023).
-- **Busy lock** (Settings): no transmitting while the channel is busy. **Tail** (Settings): 55 Hz / DCS turn-off tail when you let go, and other radios' tails are cut off. **VOX** (Settings): Off, 1–5. **1750 Hz** burst (Settings). **Caller ID** (Settings): MDC1200 IDs of stations heard.
+- **Squelch 0–9** on P1/P2, **monitor**. **CTCSS** (50 standard tones) and **DCS** (104 standard codes): Settings → CTCSS and Settings → DCS each have Receive, Transmit, Ch squelch (channels listen for their own code) and Auto detect. Receive and transmit can differ; `#` turns a row off; digits type a value (885, 1000, 023). On the DCS page `*` switches between normal and inverted codes (D023N, D023I). A channel can listen for a different tone or code than it sends, and use its own DCS polarity each way (from a CHIRP list or the channel editor).
+- **Busy lock** (Settings): no transmitting while the channel is busy. **Tail** (Settings): 55 Hz / DCS turn-off tail when you let go, and other radios' tails are cut off. **VOX** (Settings): Off, 1 (loud voice) to 5 (soft voice); it reads the microphone level the way Baofeng's firmware does and ignores key and knob clicks. **Beep** (Settings): a key beep, a talk permit chirp before you transmit, or both. **1750 Hz** burst (Settings). **Caller ID** (Settings): MDC1200 IDs of stations heard.
 - **Roger** (Settings → Roger): Off, Beep, or MDC1200 PTT ID with your own ID (Settings → MDC ID).
 - **Two squelch types** (Settings → Sq). **Factory**, the default: the radio chip decides from signal strength and noise with the factory's thresholds for each band, the way the stock firmware does; level 1–3 is usual. **Classic**: by signal strength alone, as in 6.8.
-- **S-meter** with S-units and dBm, plus a full-screen needle meter app with peak hold and a line of the chip's raw numbers (strength, noise, crackle, open or not). With the Factory squelch the home-screen meter shows nothing for noise.
+- **S-meter** with S-units and dBm, plus a full-screen needle meter app with peak hold and a line of the chip's raw numbers (strength, noise, crackle, open or not); with a receive tone or code set, that line shows what the chip reports about the tone or code. With the Factory squelch the home-screen meter shows nothing for noise.
 - **Dual watch.** Watches the other side; a signal there switches you to it.
 - **Scan** (`#`) through channels or VFO steps, with a **priority channel**. Settings → Scan picks a group: All, Ham, GMRS, Air or Other. While scanning, Up/Down moves on and **Back** leaves that channel out from now on (Settings → Skips brings them back).
 - **Key lock.** Hold `*`. The talk button still works.
@@ -43,7 +43,7 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 8.5f. Website: [wavex
 | 🎨 **Studio** | [wavexradio.com/studio](https://wavexradio.com/studio): your own start-up picture, all 18 screen colours, start-up tune, roger beep, message chime, call sign on the start-up screen, what the side buttons do, an ID reminder. Settings → Colour → Studio. |
 | 📡 **4000 repeaters** | Sent from [wavexradio.com/repeaters](https://wavexradio.com/repeaters) into the memory chip; no reflash. |
 | 🛰 **Satellite passes and uplink** | [wavexradio.com/satellites](https://wavexradio.com/satellites) sends up to 890 passes. On the FM satellites the talk button in SAT transmits on the uplink with its tone, Doppler corrected. |
-| 📚 **Channels on the radio** | Channel menu (hold the lower side button), 15 zones, a mode and power for each channel. |
+| 📚 **Channels on the radio** | Channel menu (hold the top side button), 15 zones, a mode and power for each channel. |
 | 📋 **Copy a radio** | COUNTER: OK on a steady reading tunes the VFO to the radio keyed up next to you and offers to save it. |
 | 🧭 **Find my group** | TEXT: OK with nothing typed sends your GPS position; the others see distance and direction. |
 
@@ -85,14 +85,14 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 8.5f. Website: [wavex
 
 ## FM broadcast
 
-- 87.5–108 MHz on the separate FM chip. Top side button or Settings → Mode.
+- 87.5–108 MHz on the separate FM chip. Lower side button (the top one up to 8.5f) or Settings → Mode.
 - **FM watch** (Settings → FM watch, on by default): while the music plays, the radio chip keeps listening on your other side. When someone talks there, the music mutes and you hear them, with their channel name in green; the music returns about 2.5 s after they stop.
 - `*` leaves FM radio and switches sides.
 
 ## Transmit
 
 - Only while the talk button is held, only on: 144–148 MHz, 222–225 MHz (experimental), 420–450 MHz, GMRS 1–7 and 15–22, and the GMRS repeater inputs 467.550–467.725 MHz.
-- Low, Mid or High power (Settings → TX power) with the factory's default values; GMRS channels 1–7 always use Low. 3-minute limit per press; the screen counts down the time left.
+- Low, Mid or High power (Settings → TX power) from the radio's own factory calibration, as on the original firmware (the factory's default values if it can't be read); GMRS channels 1–7 always use Low. 3-minute limit per press; the screen counts down the time left.
 - Checked on the frequency actually transmitted (after offsets), so an offset can't take you out of band.
 
 ## Apps (OK on the home screen)
