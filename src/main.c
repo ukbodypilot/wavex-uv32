@@ -5830,6 +5830,7 @@ static void sn_key(uint32_t k)
 /* ---- Pac-Man: 19 x 21 maze of 12-pixel tiles, three ghosts --------------------------------------------
    The maze is stored as its left half (columns 0-9, column 9 the middle) and mirrored. '#' wall, '.' dot,
    'o' power pill, '-' the ghost-house door (ghosts only), ' ' empty. Row 9 wraps round at the sides. */
+#if !WX_PAGER                                      /* 9.0: the pager build leaves out Pac-Man too (room) */
 #define PM_W 19u
 #define PM_H 21u
 static const char pm_map[PM_H][11] = {
@@ -6057,6 +6058,7 @@ static void pm_key(uint32_t k)
     else if (k == K_P1 || d == 4u)
         pm_want = 3;
 }
+#endif
 
 /* ---- Flappy: like the real one. Any key flaps; fly through the gaps. Sky, green pipes with lips, ground.
    Positions in 1/16 pixel; one frame every 9 main-loop passes. */
@@ -9353,7 +9355,10 @@ static const uint8_t order0[] = {
 #if WX_PAGER
     25, /* Pager takes Tetris's place in this build. */
 #endif
-    16, 10,
+#if !WX_PAGER
+    16,
+#endif
+    10,
 #if !WX_PAGER
     14,
 #endif
@@ -9508,7 +9513,9 @@ static void apps_launch(uint32_t i)
     case 14: tr_open(); break;
 #endif
     case 15: dt_open(); break;
+#if !WX_PAGER
     case 16: pm_open(); break;
+#endif
     case 17: st_open(); break;
     case 18: ap_open(); break;
     case 19: gps_open(); gps_show(1); break;      /* compass: the GPS app's compass view */
@@ -11037,7 +11044,9 @@ static void on_key(uint32_t k)
         if (in_menu == SCR_RANGE) rg_key(k);
         else if (in_menu == SCR_WPT) wp_key(k);
         else if (in_menu == SCR_SNAKE) sn_key(k);
+#if !WX_PAGER
         else if (in_menu == SCR_PAC) pm_key(k);
+#endif
         else if (in_menu == SCR_FLAP) fl_key(k);
 #if !WX_PAGER
         else if (in_menu == SCR_TET) tr_key(k);
@@ -11991,8 +12000,10 @@ void main_c(void)
         }
         if (in_menu == SCR_SNAKE)
             sn_tick();
+#if !WX_PAGER
         if (in_menu == SCR_PAC)
             pm_tick();
+#endif
         if (in_menu == SCR_FLAP)
             fl_tick();
 #if !WX_PAGER
