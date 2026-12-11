@@ -1,5 +1,30 @@
 # Changelog
 
+## 9.0
+- **The two side buttons have changed places.** The top one (the first under the talk button) now switches channels and VFO, and opens the channel menu when held. The lower one turns the FM radio on and off. A button you gave another job in Studio keeps that job, and Studio has a new job, Channels / VFO, if you want the switch back on the lower button.
+- **DCS fixed, sending and receiving (#70, #44).**
+  - **Sending:** on radios with the 4829 chip, codes went out inverted and with a chip setting that could drop the voice, so other radios and repeaters stayed shut or heard a carrier with no speech. DCS is now set up exactly as Baofeng's own firmware does it, at the radio's own calibrated level.
+  - **Receiving:** a channel or VFO that listens for a DCS code now opens for that code only. It used to look at the wrong flag of the radio chip, so any DCS signal opened it. The other radio's turn-off code shuts the speaker without a noise burst. Dual watch, scan and the battery saver give a code time to be read before they move on.
+  - **Normal and inverted:** on Settings → DCS, `*` switches between normal and inverted codes (D023N, D023I). A channel can also send and listen with its own polarity (CHIRP DTCS polarity NN, NR, RN, RR).
+  - While a channel or the VFO listens for a DCS code, texts are received only inside the TEXT app and DTMF digits are not shown.
+  - **Typing a frequency in VFO stays in VFO.** It used to jump to a saved channel on that frequency. Settings → CTCSS and Settings → DCS set the VFO and a channel keeps its own tone or code, so after the jump the squelch opened for everything. The channel's name still shows above the frequency. Dual watch also leaves the other side alone when it is on the same frequency.
+  - Checked on the air between two radios, both directions.
+- **CTCSS:** a channel that listens for a tone sets the radio chip up the way Baofeng's firmware does while it listens.
+- **Transmit audio on 4829 radios** always uses Baofeng's own transmit settings. Some of these radios sent a carrier with no voice on 8.5c to 8.5f (#31).
+- **AM (#65):** AM chosen in Settings or by a channel now uses Baofeng's own AM set-up, and AM plays about 12 dB louder. Air band was garbled or nearly silent on 4829 radios when AM was chosen by hand or by a channel.
+- **Power, microphone and DCS level come from the radio's own factory calibration.** Each radio transmits the power it does on the original firmware (the fixed values used before were lower on most radios). Mic level 5 is the radio's factory level and the other levels step down from it. If the calibration can't be read, the earlier values are used. GMRS channels 1 to 7 stay on low power.
+- **Squelch starts on Factory again (#95).** Since 8.5 a new radio came up on the Classic squelch by mistake, and on many radios that sat open or showed S7 on plain noise. At the first start of 9.0 the radio switches once to Settings → Sq → Factory, level 2. Whatever you choose after that stays.
+- **Scan** waits on a busy channel until the squelch and any CTCSS tone or DCS code have decided, so it stops on channels it used to pass. The signal meter no longer jumps while scanning (#30).
+- **Narrow FM** is louder on receive.
+- **Settings → Beep (#63):** a key beep, a talk permit chirp before you transmit, or both.
+- **Channels can listen for a different tone or code than they send.** The channel editor and the flasher's import read CHIRP's Tone, TSQL, DTCS and Cross modes, the DTCS polarity, and each channel's power and mode. Cross-band repeaters (CHIRP split) load, and offsets of 100 MHz and more show right (#40, thanks ukbodypilot).
+- **A channel's own power** applies on that channel only. P2 or Settings → TX power changes it until you change channel (#32).
+- **Frequency entry:** six digits snap to the 6.25 kHz step inside the kHz you typed (145.712 becomes 145.7125), and the fifth decimal is shown.
+- **Flasher and UV-32 Link** (#43, thanks ukbodypilot): a firmware update over Bluetooth that was interrupted resumes safely, and the flasher's channel import lists what it could not use.
+- **S-meter app:** with a receive tone or code set, the bottom line shows what the radio chip reports about it (four groups of digits and letters). Send a photo of it with a fault report about tones or codes.
+- **VOX** now reads the microphone level the way Baofeng's own firmware does. It used the radio chip's own voice detector until now, which heard nothing on some radios. Levels are 1 (a loud voice) to 5 (a soft voice) as before. It waits two seconds after a transmission or a sound of the radio's own, and half a second after a received signal or a key. With VOX on, the bottom line of SMETER shows the microphone level.
+- Small things: VOX shows in the top bar; the start-up screen shows the version; the top knob set to Zones changes channels when no zones are in use.
+
 ## 8.5f
 - **S-meter app reads the right dBm (#29):** it showed signals 20 dB too strong, so it said -82 dBm where Scope and Hunt said -102. All three now agree.
 - **Settings scrolls without flashing (#28, chrismyers2000):** moving through the list redraws only the rows that change instead of the whole screen. The screens look the same as before.

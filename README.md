@@ -9,8 +9,8 @@
 Flash it from your browser. No software to install. The factory loader is never touched.
 
 [![Build](../../actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
-![Version](https://img.shields.io/badge/firmware-8.5f-2EB7FF)
-![Size](https://img.shields.io/badge/size-118%20of%20120%20KB-orange)
+![Version](https://img.shields.io/badge/firmware-9.0-2EB7FF)
+![Size](https://img.shields.io/badge/size-120%20of%20120%20KB-orange)
 ![MCU](https://img.shields.io/badge/MCU-Cortex--M0%20FT32F072-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 ![Views](https://komarev.com/ghpvc/?username=uv32-wavex-wavex-uv32&label=views&color=8a2be2)
@@ -91,8 +91,8 @@ Optional on the flasher page: your build (which apps, transmit choice) and your 
 | P1 / P2 | squelch down / up |
 | **hold Back** | reverse: listen on the repeater's input |
 | OK | apps |
-| Top side button | FM broadcast on/off |
-| Lower side button | channels ⇄ VFO · **hold** the channel menu (find, save, rename, zones) |
+| Top side button (first under the talk button) | channels ⇄ VFO · **hold** the channel menu (find, save, rename, zones) |
+| Lower side button | FM broadcast on/off |
 
 ## Build from source
 
@@ -103,7 +103,7 @@ python3 gen_chans.py                 # only if you edited channels.csv
 sh build.sh                          # -> wavex-uv32.bin
 ```
 
-The build is reproducible: with clang 18 (the one in Ubuntu 24.04), `src/` builds byte-for-byte into `firmware/wavex-uv32-8.5f.bin`. GitHub Actions builds every push and compares the result with that file.
+The build is reproducible: with clang 18 (the one in Ubuntu 24.04), `src/` builds byte-for-byte into `firmware/wavex-uv32-9.0.bin`. GitHub Actions builds every push and compares the result with that file.
 
 How it fits: plain C, no libraries, no hardware divide (Cortex-M0), `clang -Oz`, linked at `0x08001000` behind the factory loader. Every radio-chip register sequence was worked out by reading what the factory program writes; see **[docs/HARDWARE.md](docs/HARDWARE.md)**.
 
